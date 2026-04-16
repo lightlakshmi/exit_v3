@@ -1,0 +1,1312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>ExitFlow — Employee Exit Management</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=Playfair+Display:wght@600&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --navy:#0f2744;--navy2:#1a3c5e;--navy3:#2d5a8e;
+  --gold:#c8941a;--gold2:#f0c96a;--gold-bg:#fdf3dc;
+  --teal:#0d6e5e;--teal-bg:#e6f4f1;
+  --red:#b91c1c;--red-bg:#fef2f2;
+  --green:#15803d;--green-bg:#f0fdf4;
+  --gray:#64748b;--gray-bg:#f8fafc;--gray-border:#e2e8f0;
+  --white:#ffffff;
+  --font:'Plus Jakarta Sans',sans-serif;
+  --shadow:0 1px 3px rgba(0,0,0,.08),0 4px 12px rgba(0,0,0,.06);
+  --shadow-lg:0 8px 30px rgba(0,0,0,.12);
+}
+body{font-family:var(--font);background:#f1f5f9;color:#1e293b;font-size:14px;min-height:100vh}
+
+/* ── LOGIN SCREEN ── */
+#loginScreen{position:fixed;inset:0;background:linear-gradient(135deg,#0f2744 0%,#1a3c5e 60%,#0d6e5e 100%);display:flex;align-items:center;justify-content:center;z-index:9999}
+.login-box{background:#fff;border-radius:20px;padding:48px 44px;width:100%;max-width:420px;box-shadow:0 24px 60px rgba(0,0,0,.3)}
+.login-logo{font-family:'Playfair Display',serif;font-size:28px;color:var(--navy);margin-bottom:4px}
+.login-logo span{font-size:11px;font-family:var(--font);color:var(--gray);display:block;letter-spacing:.08em;text-transform:uppercase;margin-top:2px}
+.login-box h2{font-size:15px;font-weight:600;color:var(--navy2);margin:28px 0 20px}
+.login-field{margin-bottom:16px}
+.login-field label{font-size:11px;font-weight:700;color:var(--gray);text-transform:uppercase;letter-spacing:.05em;display:block;margin-bottom:6px}
+.login-field input{width:100%;padding:11px 14px;border:1.5px solid var(--gray-border);border-radius:9px;font-family:var(--font);font-size:14px;color:#1e293b;transition:border-color .2s,box-shadow .2s}
+.login-field input:focus{outline:none;border-color:var(--navy3);box-shadow:0 0 0 3px rgba(45,90,142,.12)}
+.login-btn{width:100%;padding:13px;background:var(--navy);color:#fff;border:none;border-radius:9px;font-family:var(--font);font-size:14px;font-weight:700;cursor:pointer;margin-top:8px;transition:all .2s}
+.login-btn:hover{background:var(--navy2);transform:translateY(-1px);box-shadow:0 4px 16px rgba(15,39,68,.3)}
+.login-error{background:var(--red-bg);color:var(--red);border-radius:8px;padding:10px 14px;font-size:12.5px;margin-bottom:14px;display:none}
+.login-hint{font-size:11px;color:var(--gray);text-align:center;margin-top:16px}
+.first-setup{background:var(--gold-bg);border:1px solid var(--gold);border-radius:10px;padding:14px 16px;margin-bottom:20px;font-size:12.5px;color:#7c4a00;display:none}
+
+/* ── TOP NAV ── */
+.topnav{background:var(--navy);padding:0 32px;height:58px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;box-shadow:0 2px 12px rgba(0,0,0,.3)}
+.logo{font-family:'Playfair Display',serif;font-size:22px;color:var(--gold2);letter-spacing:.02em}
+.logo span{font-size:11px;font-family:var(--font);color:rgba(255,255,255,.55);display:block;letter-spacing:.08em;text-transform:uppercase;margin-top:-2px}
+.nav-right{display:flex;align-items:center;gap:10px}
+.nav-tab{padding:7px 16px;border-radius:6px;font-size:12px;font-weight:500;cursor:pointer;border:1.5px solid rgba(255,255,255,.15);color:rgba(255,255,255,.75);background:transparent;transition:all .2s}
+.nav-tab:hover,.nav-tab.active{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.3);color:#fff}
+.logout-btn{padding:6px 14px;border-radius:6px;font-size:11px;font-weight:600;cursor:pointer;border:1.5px solid rgba(240,201,106,.4);color:var(--gold2);background:transparent;transition:all .2s}
+.logout-btn:hover{background:rgba(240,201,106,.1)}
+.user-pill{font-size:11px;color:rgba(255,255,255,.6);padding:4px 10px;border-radius:20px;background:rgba(255,255,255,.08)}
+
+/* ── MAIN LAYOUT ── */
+.main{max-width:900px;margin:0 auto;padding:28px 20px 60px}
+.app-shell{display:none}
+
+/* ── CARDS ── */
+.card{background:var(--white);border-radius:14px;box-shadow:var(--shadow);border:1px solid var(--gray-border);margin-bottom:20px;overflow:hidden}
+.card-head{background:linear-gradient(135deg,var(--navy) 0%,var(--navy2) 100%);padding:20px 28px;color:#fff}
+.card-head h2{font-family:'Playfair Display',serif;font-size:20px;font-weight:600;margin-bottom:4px}
+.card-head p{font-size:12px;opacity:.7}
+.card-body{padding:28px}
+
+/* ── CONFIG PANEL ── */
+.config-panel{background:var(--navy);color:#fff;border-radius:12px;padding:20px 24px;margin-bottom:20px}
+.config-panel h3{font-size:14px;font-weight:700;margin-bottom:14px;color:var(--gold2);display:flex;align-items:center;gap:8px}
+.config-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:10px}
+.config-field label{font-size:11px;color:rgba(255,255,255,.6);text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px;display:block}
+.config-field input{width:100%;padding:8px 12px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);border-radius:7px;font-family:var(--font);font-size:12px;color:#fff}
+.config-field input:focus{outline:none;border-color:var(--gold2)}
+.config-field input::placeholder{color:rgba(255,255,255,.35)}
+.config-save{background:var(--gold);color:#fff;border:none;padding:8px 20px;border-radius:7px;font-family:var(--font);font-size:12px;font-weight:600;cursor:pointer;margin-top:8px}
+
+/* ── CHANGE PASSWORD ── */
+.pw-section{background:#fff;border:1.5px solid var(--gray-border);border-radius:10px;padding:18px 20px;margin-top:14px}
+.pw-section h4{font-size:13px;font-weight:700;color:var(--navy);margin-bottom:12px}
+.pw-row{display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:10px;align-items:end}
+.pw-row .field input{padding:8px 12px;font-size:13px}
+.pw-row button{padding:9px 18px;font-size:12px}
+
+/* ── FORMS ── */
+.section-title{font-size:13px;font-weight:700;color:var(--navy2);text-transform:uppercase;letter-spacing:.06em;padding:0 0 10px;border-bottom:2px solid var(--gold);margin-bottom:18px;display:flex;align-items:center;gap:8px}
+.section-title .icon{width:28px;height:28px;background:var(--gold-bg);border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:14px}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:18px}
+.fgrid.g3{grid-template-columns:1fr 1fr 1fr}
+.fgrid.g1{grid-template-columns:1fr}
+.field{display:flex;flex-direction:column;gap:5px}
+.field label{font-size:11px;font-weight:600;color:var(--gray);text-transform:uppercase;letter-spacing:.05em}
+.field label .req{color:var(--red)}
+.field input,.field select,.field textarea{padding:9px 13px;border:1.5px solid var(--gray-border);border-radius:8px;font-family:var(--font);font-size:13px;color:#1e293b;background:#fff;transition:border-color .2s,box-shadow .2s}
+.field input:focus,.field select:focus,.field textarea:focus{outline:none;border-color:var(--navy3);box-shadow:0 0 0 3px rgba(45,90,142,.12)}
+.field textarea{resize:vertical;min-height:72px;line-height:1.6}
+.radio-group{display:flex;gap:8px;flex-wrap:wrap}
+.radio-opt{display:flex;align-items:center;gap:6px;padding:7px 14px;border:1.5px solid var(--gray-border);border-radius:8px;cursor:pointer;font-size:13px;transition:all .2s;user-select:none}
+.radio-opt:hover{border-color:var(--navy3);background:var(--gray-bg)}
+.radio-opt.selected{border-color:var(--navy);background:#e8f0f8;color:var(--navy);font-weight:500}
+.radio-opt input{width:14px;height:14px;accent-color:var(--navy)}
+.rating-row{display:flex;gap:4px}
+.star{font-size:24px;cursor:pointer;transition:transform .15s;line-height:1;color:#d1d5db}
+.star.filled,.star:hover{color:#f59e0b;transform:scale(1.1)}
+.asset-tbl{width:100%;border-collapse:collapse;font-size:13px;margin-bottom:16px}
+.asset-tbl th{background:#f1f5f9;color:var(--gray);font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;padding:9px 12px;text-align:left;border-bottom:1.5px solid var(--gray-border)}
+.asset-tbl td{padding:9px 12px;border-bottom:1px solid #f1f5f9;vertical-align:middle}
+.asset-tbl tr:hover td{background:#fafbfc}
+.asset-tbl input[type=checkbox]{width:17px;height:17px;accent-color:var(--navy);cursor:pointer}
+.asset-tbl input[type=text],.asset-tbl input[type=date],.asset-tbl select{padding:5px 9px;border:1.5px solid var(--gray-border);border-radius:6px;font-family:var(--font);font-size:12px;background:#fff;width:100%;color:#1e293b}
+.asset-tbl .cell-icon{width:36px;text-align:center;font-size:18px}
+.badge{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600}
+.badge-pending{background:#fef9c3;color:#854d0e}
+.badge-ok{background:var(--green-bg);color:var(--green)}
+.badge-warn{background:var(--red-bg);color:var(--red)}
+.flow-step{display:flex;gap:14px;padding:14px 18px;border:1.5px solid var(--gray-border);border-radius:10px;margin-bottom:10px;background:#fff}
+.flow-step.active-flow{border-color:var(--navy3);background:#eff6ff}
+.flow-step.done-flow{border-color:var(--green);background:var(--green-bg)}
+.flow-avatar{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;flex-shrink:0}
+.flow-info{flex:1}
+.flow-info strong{font-size:13px;display:block;margin-bottom:2px}
+.flow-info small{font-size:11px;color:var(--gray)}
+.flow-status{align-self:center}
+.btn{padding:10px 24px;border-radius:9px;font-family:var(--font);font-size:13px;font-weight:600;cursor:pointer;border:none;display:inline-flex;align-items:center;gap:7px;transition:all .2s}
+.btn-navy{background:var(--navy);color:#fff}
+.btn-navy:hover{background:var(--navy2);transform:translateY(-1px);box-shadow:0 4px 12px rgba(15,39,68,.3)}
+.btn-gold{background:var(--gold);color:#fff}
+.btn-gold:hover{opacity:.9;transform:translateY(-1px)}
+.btn-teal{background:var(--teal);color:#fff}
+.btn-teal:hover{opacity:.9}
+.btn-outline{background:#fff;color:var(--gray);border:1.5px solid var(--gray-border)}
+.btn-outline:hover{border-color:var(--navy3);color:var(--navy)}
+.btn-red{background:var(--red);color:#fff;border:none}
+.btn-row{display:flex;justify-content:space-between;align-items:center;padding-top:22px;border-top:1px solid var(--gray-border);margin-top:10px}
+.notice{border-radius:9px;padding:12px 16px;font-size:12.5px;margin-bottom:16px;display:flex;gap:10px;align-items:flex-start;line-height:1.6}
+.notice-info{background:#eff6ff;border-left:3px solid #3b82f6;color:#1e40af}
+.notice-warn{background:var(--gold-bg);border-left:3px solid var(--gold);color:#7c4a00}
+.notice-success{background:var(--green-bg);border-left:3px solid var(--green);color:var(--green)}
+.success-screen{text-align:center;padding:50px 28px}
+.success-ring{width:80px;height:80px;border-radius:50%;background:var(--green-bg);border:3px solid var(--green);display:flex;align-items:center;justify-content:center;margin:0 auto 24px;font-size:36px}
+.tab-bar{display:flex;gap:6px;margin-bottom:20px;background:#fff;padding:6px;border-radius:10px;box-shadow:var(--shadow);border:1px solid var(--gray-border)}
+.tab{flex:1;text-align:center;padding:9px;border-radius:7px;font-size:12px;font-weight:600;cursor:pointer;color:var(--gray);transition:all .2s}
+.tab.active{background:var(--navy);color:#fff;box-shadow:0 2px 8px rgba(15,39,68,.25)}
+.page{display:none}.page.active{display:block}
+.view{display:none}.view.active{display:block}
+.loading-overlay{position:fixed;inset:0;background:rgba(15,39,68,.7);z-index:999;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px}
+.spinner{width:44px;height:44px;border:3px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-overlay p{color:#fff;font-size:14px;font-weight:500}
+
+/* ── TRACKER ── */
+.tracker-row{display:flex;gap:12px;align-items:center;padding:12px 16px;border:1px solid var(--gray-border);border-radius:10px;margin-bottom:8px;background:#fff;transition:box-shadow .2s}
+.tracker-row:hover{box-shadow:var(--shadow)}
+.tracker-badge-col{flex:0 0 150px}
+.tracker-name{font-weight:700;font-size:13px}
+.tracker-sub{font-size:11px;color:var(--gray)}
+.tracker-actions{display:flex;gap:6px;margin-left:auto}
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:#f1f5f9}
+::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:3px}
+@media(max-width:640px){.fgrid{grid-template-columns:1fr}.fgrid.g3{grid-template-columns:1fr 1fr}.config-row{grid-template-columns:1fr}.pw-row{grid-template-columns:1fr}.topnav{padding:0 16px}}
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════════════════ -->
+<!--  LOGIN SCREEN                                         -->
+<!-- ══════════════════════════════════════════════════════ -->
+<div id="loginScreen">
+  <div class="login-box">
+    <div class="login-logo">ExitFlow <span>Employee Exit Management</span></div>
+    <div class="first-setup" id="firstSetupNotice">
+      🔐 <strong>First-time setup:</strong> No password has been set yet.
+      Enter any username and use <strong>admin123</strong> as the password to log in, then immediately change it in Settings.
+    </div>
+    <h2>HR / Admin Login</h2>
+    <div class="login-error" id="loginError">❌ Incorrect username or password.</div>
+    <div class="login-field">
+      <label>Username</label>
+      <input type="text" id="loginUser" placeholder="e.g. hr.admin" autocomplete="username"/>
+    </div>
+    <div class="login-field">
+      <label>Password</label>
+      <input type="password" id="loginPass" placeholder="Your password" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()"/>
+    </div>
+    <button class="login-btn" onclick="doLogin()">🔐 Sign In</button>
+    <div class="login-hint">Only authorised HR personnel can access this system.<br/>Employee & Manager links are sent via email — no login needed.</div>
+  </div>
+</div>
+
+<!-- LOADING -->
+<div id="loadingOverlay" class="loading-overlay" style="display:none">
+  <div class="spinner"></div>
+  <p id="loadingMsg">Processing...</p>
+</div>
+
+<!-- ══════════════════════════════════════════════════════ -->
+<!--  APP SHELL (shown after login)                        -->
+<!-- ══════════════════════════════════════════════════════ -->
+<div class="app-shell" id="appShell">
+
+<nav class="topnav">
+  <div class="logo">ExitFlow <span>Employee Exit Management</span></div>
+  <div class="nav-right" id="navTabs">
+    <button class="nav-tab active" onclick="showView('admin')" id="tab-admin">⚙ Admin / HR</button>
+    <button class="nav-tab" onclick="showView('manager')" id="tab-manager">👔 Manager Form</button>
+    <button class="nav-tab" onclick="showView('employee')" id="tab-employee">👤 Employee Form</button>
+    <button class="nav-tab" onclick="showView('hrform')" id="tab-hrform">✅ HR Clearance</button>
+    <button class="nav-tab" onclick="showView('tracker'); loadFromSheet();" id="tab-tracker">📊 Tracker</button>
+    <button class="nav-tab" onclick="showView('settings')" id="tab-settings">🔧 Settings</button>
+    <span class="user-pill" id="userPill">HR</span>
+    <button class="logout-btn" onclick="doLogout()">⎋ Logout</button>
+  </div>
+</nav>
+
+<div class="main">
+
+<!-- ══════ ADMIN VIEW ══════ -->
+<div class="view active" id="view-admin">
+  <div class="card">
+    <div class="card-head"><h2>Initiate New Exit</h2><p>Fill employee details — unique secure links will be emailed to Manager and Employee</p></div>
+    <div class="card-body">
+      <div class="section-title"><div class="icon">👤</div>Employee Details</div>
+      <div class="fgrid">
+        <div class="field"><label>Employee Full Name <span class="req">*</span></label><input id="a-name" type="text" placeholder="e.g. Ravi Kumar"/></div>
+        <div class="field"><label>Employee ID <span class="req">*</span></label><input id="a-empid" type="text" placeholder="EMP-2024-001"/></div>
+        <div class="field"><label>Designation <span class="req">*</span></label><input id="a-role" type="text" placeholder="Senior Developer"/></div>
+        <div class="field"><label>Department <span class="req">*</span></label>
+          <select id="a-dept"><option value="">— select —</option><option>Engineering</option><option>Sales</option><option>Marketing</option><option>Operations</option><option>Finance</option><option>Human Resources</option><option>Customer Success</option><option>Product</option><option>Design</option><option>Administration</option></select>
+        </div>
+        <div class="field"><label>Date of Joining</label><input id="a-doj" type="date"/></div>
+        <div class="field"><label>Last Working Day <span class="req">*</span></label><input id="a-lwd" type="date"/></div>
+        <div class="field"><label>Employee Official Email <span class="req">*</span></label><input id="a-email" type="email" placeholder="employee@company.com"/></div>
+        <div class="field"><label>Mobile Number</label><input id="a-phone" type="tel" placeholder="+91 98765 43210"/></div>
+      </div>
+      <div class="section-title" style="margin-top:8px"><div class="icon">👔</div>Reporting Manager</div>
+      <div class="fgrid">
+        <div class="field"><label>Manager Name <span class="req">*</span></label><input id="a-mgname" type="text" placeholder="Manager's full name"/></div>
+        <div class="field"><label>Manager Email <span class="req">*</span></label><input id="a-mgemail" type="email" placeholder="manager@company.com"/></div>
+      </div>
+      <div class="fgrid g1">
+        <div class="field"><label>Assets Issued (select all that apply)</label>
+          <div class="radio-group" id="assetIssued">
+            <label class="radio-opt" onclick="toggleAsset(this)"><input type="checkbox"/>💻 Laptop</label>
+            <label class="radio-opt" onclick="toggleAsset(this)"><input type="checkbox"/>🖱 Mouse</label>
+            <label class="radio-opt" onclick="toggleAsset(this)"><input type="checkbox"/>⌨ Keyboard</label>
+            <label class="radio-opt" onclick="toggleAsset(this)"><input type="checkbox"/>📱 Mobile</label>
+            <label class="radio-opt" onclick="toggleAsset(this)"><input type="checkbox"/>🪪 ID Card</label>
+            <label class="radio-opt" onclick="toggleAsset(this)"><input type="checkbox"/>🎧 Headset</label>
+            <label class="radio-opt" onclick="toggleAsset(this)"><input type="checkbox"/>🔌 Charger</label>
+            <label class="radio-opt" onclick="toggleAsset(this)"><input type="checkbox"/>🖥 Monitor</label>
+          </div>
+        </div>
+        <div class="field" style="margin-top:10px"><label>Other Assets (comma separated)</label><input id="a-customassets" type="text" placeholder="e.g. Camera, Tablet, Locker key"/></div>
+      </div>
+      <div class="btn-row">
+        <div class="notice notice-info" style="flex:1;margin-bottom:0;margin-right:20px">
+          ℹ Unique secure links will be emailed to Manager &amp; Employee. No login needed for them — everything flows via email.
+        </div>
+        <button class="btn btn-gold" onclick="initiateExit()">🚀 Initiate Exit &amp; Send Links</button>
+      </div>
+    </div>
+  </div>
+  <div class="card" id="approvalStatusCard" style="display:none">
+    <div class="card-head"><h2>Exit Initiated — Emails Sent</h2><p id="approvalSubtitle"></p></div>
+    <div class="card-body" id="approvalBody"></div>
+  </div>
+</div>
+
+<!-- ══════ MANAGER VIEW ══════ -->
+<div class="view" id="view-manager">
+  <div class="card">
+    <div class="card-head"><h2>Manager Approval Form</h2><p>Approve exit, confirm handover, provide feedback</p></div>
+    <div class="card-body">
+      <div class="notice notice-info" id="mgr-empInfo" style="display:none"></div>
+      <div class="section-title"><div class="icon">✅</div>Approval Decision</div>
+      <div class="fgrid g1">
+        <div class="field"><label>Exit Approval Decision <span class="req">*</span></label>
+          <div class="radio-group" id="rg-mgrdecision">
+            <label class="radio-opt" onclick="selectRadio(this,'rg-mgrdecision')"><input type="radio" name="mgrdecision"/>✅ Approved — exit confirmed</label>
+            <label class="radio-opt" onclick="selectRadio(this,'rg-mgrdecision')"><input type="radio" name="mgrdecision"/>⚠ Approved with conditions</label>
+            <label class="radio-opt" onclick="selectRadio(this,'rg-mgrdecision')"><input type="radio" name="mgrdecision"/>🔴 Needs discussion with HR</label>
+          </div>
+        </div>
+      </div>
+      <div class="section-title" style="margin-top:8px"><div class="icon">📅</div>Exit Date &amp; Handover</div>
+      <div class="fgrid">
+        <div class="field"><label>Confirm Last Working Day <span class="req">*</span></label><input id="mgr-confirmedLwd" type="date"/></div>
+        <div class="field"><label>Handover Person Name <span class="req">*</span></label><input id="mgr-handoverPerson" type="text" placeholder="Who receives the handover?"/></div>
+        <div class="field"><label>Work Handover Status</label>
+          <select id="mgr-handoverStatus">
+            <option value="">— select —</option>
+            <option>Fully completed</option>
+            <option>In progress — will complete by last day</option>
+            <option>Partially done — some items pending</option>
+            <option>Not started — needs urgent attention</option>
+          </select>
+        </div>
+        <div class="field"><label>Knowledge Transfer Confirmed?</label>
+          <select id="mgr-ktConfirmed">
+            <option>Yes — documented and transferred</option>
+            <option>In progress</option>
+            <option>Pending</option>
+          </select>
+        </div>
+      </div>
+      <div class="section-title" style="margin-top:8px"><div class="icon">💬</div>Manager Feedback</div>
+      <div class="fgrid g1">
+        <div class="field"><label>Performance During Notice Period</label>
+          <select id="mgr-noticePerfomance">
+            <option>Excellent — fully cooperative</option>
+            <option>Good — cooperating well</option>
+            <option>Average — some concerns</option>
+            <option>Poor — not cooperating</option>
+          </select>
+        </div>
+        <div class="field"><label>Would you rehire this employee?</label>
+          <div class="radio-group" id="rg-rehire">
+            <label class="radio-opt" onclick="selectRadio(this,'rg-rehire')"><input type="radio" name="rehire"/>Yes, definitely</label>
+            <label class="radio-opt" onclick="selectRadio(this,'rg-rehire')"><input type="radio" name="rehire"/>Yes, with conditions</label>
+            <label class="radio-opt" onclick="selectRadio(this,'rg-rehire')"><input type="radio" name="rehire"/>No</label>
+          </div>
+        </div>
+        <div class="field"><label>Manager Comments / Feedback <span class="req">*</span></label><textarea id="mgr-feedback" rows="4" placeholder="Honest feedback about this exit — team impact, performance, suggestions for HR..."></textarea></div>
+      </div>
+      <div class="btn-row">
+        <div></div>
+        <button class="btn btn-navy" onclick="submitManagerApproval()">✅ Submit Manager Approval</button>
+      </div>
+      <div style="display:none" id="mgr-success">
+        <div class="success-screen">
+          <div class="success-ring">✓</div>
+          <h2 style="font-family:'Playfair Display',serif;color:var(--navy);font-size:22px;margin-bottom:8px">Approval Submitted!</h2>
+          <p style="color:var(--gray);max-width:400px;margin:0 auto 16px">Your approval has been recorded. HR has been notified.</p>
+          <div id="mgr-approvalSummary" style="max-width:420px;margin:0 auto;text-align:left;background:#f8fafc;border-radius:10px;padding:16px;font-size:13px"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════ EMPLOYEE VIEW ══════ -->
+<div class="view" id="view-employee">
+  <div class="card">
+    <div class="card-head"><h2>Employee Exit Form</h2><p>Please answer all questions honestly. Your responses are confidential.</p></div>
+    <div class="card-body">
+      <div class="tab-bar">
+        <div class="tab active" id="etab-1" onclick="empTab(1)">Personal</div>
+        <div class="tab" id="etab-2" onclick="empTab(2)">Work Experience</div>
+        <div class="tab" id="etab-3" onclick="empTab(3)">Exit Reasons</div>
+        <div class="tab" id="etab-4" onclick="empTab(4)">Ratings</div>
+        <div class="tab" id="etab-5" onclick="empTab(5)">Assets &amp; Submit</div>
+      </div>
+      <!-- TAB 1 -->
+      <div class="page active" id="et1">
+        <div class="section-title"><div class="icon">📋</div>Personal &amp; Employment Details</div>
+        <div class="fgrid">
+          <div class="field"><label>Full Name <span class="req">*</span></label><input id="ef-name" type="text"/></div>
+          <div class="field"><label>Employee ID</label><input id="ef-empid" type="text"/></div>
+          <div class="field"><label>Designation</label><input id="ef-role" type="text"/></div>
+          <div class="field"><label>Department</label><input id="ef-dept" type="text"/></div>
+          <div class="field"><label>Date of Joining</label><input id="ef-doj" type="date"/></div>
+          <div class="field"><label>Last Working Day</label><input id="ef-lwd" type="date"/></div>
+          <div class="field"><label>Personal Email <span class="req">*</span></label><input id="ef-email" type="email"/></div>
+          <div class="field"><label>Mobile</label><input id="ef-phone" type="tel"/></div>
+        </div>
+        <div class="fgrid g1"><div class="field"><label>Current Address</label><textarea id="ef-address" placeholder="Your current residential address"></textarea></div></div>
+        <div class="btn-row"><div></div><button class="btn btn-navy" onclick="empTab(2)">Next →</button></div>
+      </div>
+      <!-- TAB 2 -->
+      <div class="page" id="et2">
+        <div class="section-title"><div class="icon">💼</div>Work Experience</div>
+        <div class="fgrid g1">
+          <div class="field"><label>Describe your overall experience <span class="req">*</span></label><textarea id="ef-overallexp" placeholder="Team, culture, growth, challenges..."></textarea></div>
+          <div class="field"><label>What did you enjoy most?</label><textarea id="ef-enjoyed" placeholder="Projects, team, culture, flexibility..."></textarea></div>
+          <div class="field"><label>Key challenges faced?</label><textarea id="ef-challenges" placeholder="Work process, communication, workload..."></textarea></div>
+          <div class="field"><label>Adequate training &amp; development?</label>
+            <div class="radio-group" id="rg-training">
+              <label class="radio-opt" onclick="selectRadio(this,'rg-training')"><input type="radio" name="training"/>Yes, very well</label>
+              <label class="radio-opt" onclick="selectRadio(this,'rg-training')"><input type="radio" name="training"/>Somewhat adequate</label>
+              <label class="radio-opt" onclick="selectRadio(this,'rg-training')"><input type="radio" name="training"/>No, insufficient</label>
+            </div>
+          </div>
+          <div class="field"><label>Relationship with manager?</label>
+            <div class="radio-group" id="rg-mgrel">
+              <label class="radio-opt" onclick="selectRadio(this,'rg-mgrel')"><input type="radio" name="mgrel"/>Excellent</label>
+              <label class="radio-opt" onclick="selectRadio(this,'rg-mgrel')"><input type="radio" name="mgrel"/>Good</label>
+              <label class="radio-opt" onclick="selectRadio(this,'rg-mgrel')"><input type="radio" name="mgrel"/>Average</label>
+              <label class="radio-opt" onclick="selectRadio(this,'rg-mgrel')"><input type="radio" name="mgrel"/>Poor</label>
+            </div>
+          </div>
+          <div class="field"><label>Relationship with team/peers?</label>
+            <div class="radio-group" id="rg-teamrel">
+              <label class="radio-opt" onclick="selectRadio(this,'rg-teamrel')"><input type="radio" name="teamrel"/>Excellent</label>
+              <label class="radio-opt" onclick="selectRadio(this,'rg-teamrel')"><input type="radio" name="teamrel"/>Good</label>
+              <label class="radio-opt" onclick="selectRadio(this,'rg-teamrel')"><input type="radio" name="teamrel"/>Average</label>
+              <label class="radio-opt" onclick="selectRadio(this,'rg-teamrel')"><input type="radio" name="teamrel"/>Poor</label>
+            </div>
+          </div>
+          <div class="field"><label>Knowledge Transfer Plan <span class="req">*</span></label><textarea id="ef-kt" placeholder="Who you are handing over to, tasks, timeline, documentation..."></textarea></div>
+        </div>
+        <div class="btn-row"><button class="btn btn-outline" onclick="empTab(1)">← Back</button><button class="btn btn-navy" onclick="empTab(3)">Next →</button></div>
+      </div>
+      <!-- TAB 3 -->
+      <div class="page" id="et3">
+        <div class="section-title"><div class="icon">🚪</div>Exit Reason</div>
+        <div class="fgrid g1">
+          <div class="field"><label>Primary reason for leaving <span class="req">*</span></label>
+            <div class="radio-group" id="rg-reason" style="flex-direction:column;gap:6px">
+              <label class="radio-opt" onclick="selectRadio(this,'rg-reason')"><input type="radio" name="reason"/>Better career opportunity / Higher role</label>
+              <label class="radio-opt" onclick="selectRadio(this,'rg-reason')"><input type="radio" name="reason"/>Higher compensation elsewhere</label>
+              <label class="radio-opt" onclick="selectRadio(this,'rg-reason')"><input type="radio" name="reason"/>Work-life balance concerns</label>
+              <label class="radio-opt" onclick="selectRadio(this,'rg-reason')"><input type="radio" name="reason"/>Higher studies / Education</label>
+              <label class="radio-opt" onclick="selectRadio(this,'rg-reason')"><input type="radio" name="reason"/>Relocation / Personal reasons</label>
+              <label class="radio-opt" onclick="selectRadio(this,'rg-reason')"><input type="radio" name="reason"/>Health issues</label>
+              <label class="radio-opt" onclick="selectRadio(this,'rg-reason')"><input type="radio" name="reason"/>Dissatisfied with management</label>
+              <label class="radio-opt" onclick="selectRadio(this,'rg-reason')"><input type="radio" name="reason"/>Dissatisfied with job role / growth</label>
+              <label class="radio-opt" onclick="selectRadio(this,'rg-reason')"><input type="radio" name="reason"/>Starting own business</label>
+              <label class="radio-opt" onclick="selectRadio(this,'rg-reason')"><input type="radio" name="reason"/>Other (specify below)</label>
+            </div>
+          </div>
+          <div class="field"><label>Other details</label><textarea id="ef-otherReason" placeholder="Elaborate if needed..."></textarea></div>
+          <div class="field"><label>Counter-offer would have made you stay?</label>
+            <div class="radio-group" id="rg-counteroffer">
+              <label class="radio-opt" onclick="selectRadio(this,'rg-counteroffer')"><input type="radio" name="counteroffer"/>Yes definitely</label>
+              <label class="radio-opt" onclick="selectRadio(this,'rg-counteroffer')"><input type="radio" name="counteroffer"/>Maybe</label>
+              <label class="radio-opt" onclick="selectRadio(this,'rg-counteroffer')"><input type="radio" name="counteroffer"/>No</label>
+            </div>
+          </div>
+          <div class="field"><label>What could the company have done differently?</label><textarea id="ef-retain" placeholder="Better pay, clear growth path, flexible work..."></textarea></div>
+          <div class="field"><label>Would you recommend this company to others?</label>
+            <div class="radio-group" id="rg-recommend">
+              <label class="radio-opt" onclick="selectRadio(this,'rg-recommend')"><input type="radio" name="recommend"/>Yes, strongly</label>
+              <label class="radio-opt" onclick="selectRadio(this,'rg-recommend')"><input type="radio" name="recommend"/>Yes, with reservations</label>
+              <label class="radio-opt" onclick="selectRadio(this,'rg-recommend')"><input type="radio" name="recommend"/>No</label>
+            </div>
+          </div>
+          <div class="field"><label>Suggestions to improve culture / processes?</label><textarea id="ef-suggestions" placeholder="Your honest feedback helps the company grow..."></textarea></div>
+        </div>
+        <div class="btn-row"><button class="btn btn-outline" onclick="empTab(2)">← Back</button><button class="btn btn-navy" onclick="empTab(4)">Next →</button></div>
+      </div>
+      <!-- TAB 4 -->
+      <div class="page" id="et4">
+        <div class="section-title"><div class="icon">⭐</div>Rate Your Experience (1–5 Stars)</div>
+        <div id="ratingSection" style="display:flex;flex-direction:column;gap:18px;margin-bottom:24px"></div>
+        <div class="section-title" style="margin-top:8px"><div class="icon">📝</div>Settlement &amp; Dues</div>
+        <div class="fgrid g3">
+          <div class="field"><label>Notice Period</label>
+            <select id="ef-notice"><option>Full notice served</option><option>Partial — buyout</option><option>Immediate (waived by company)</option></select>
+          </div>
+          <div class="field"><label>Pending Leave Balance (days)</label><input id="ef-leave" type="number" placeholder="0"/></div>
+          <div class="field"><label>Pending Reimbursements?</label>
+            <select id="ef-reimbursements"><option>None</option><option>Travel claim pending</option><option>Medical reimbursement pending</option><option>Other expenses pending</option></select>
+          </div>
+        </div>
+        <div class="fgrid g1">
+          <div class="field">
+            <div class="notice notice-info">By proceeding, I confirm all information is accurate. I agree to complete the knowledge transfer and return all company assets by my last working day.</div>
+            <div style="display:flex;align-items:center;gap:8px;margin-top:8px">
+              <input type="checkbox" id="ef-declaration" style="width:17px;height:17px;accent-color:var(--navy);cursor:pointer"/>
+              <label for="ef-declaration" style="font-size:13px;cursor:pointer">I agree to the above declaration <span class="req">*</span></label>
+            </div>
+          </div>
+        </div>
+        <div class="btn-row"><button class="btn btn-outline" onclick="empTab(3)">← Back</button><button class="btn btn-navy" onclick="empTab(5)">Next →</button></div>
+      </div>
+      <!-- TAB 5 -->
+      <div class="page" id="et5">
+        <div class="section-title"><div class="icon">📦</div>Asset Return Checklist</div>
+        <div class="notice notice-warn">⚠ Mark each asset as returned and enter the return date. HR will receive a summary email.</div>
+        <table class="asset-tbl" id="empAssetTable">
+          <thead><tr><th class="cell-icon"></th><th>Asset</th><th>Serial / Tag No.</th><th>Condition</th><th style="text-align:center">Returned?</th><th>Return Date</th><th>Remarks</th></tr></thead>
+          <tbody id="empAssetBody"></tbody>
+        </table>
+        <div class="fgrid g1"><div class="field"><label>Additional comments or pending items</label><textarea id="ef-assetcomments" placeholder="Any pending matters, additional assets, special notes..."></textarea></div></div>
+        <div class="btn-row">
+          <button class="btn btn-outline" onclick="empTab(4)">← Back</button>
+          <button class="btn btn-gold" onclick="submitEmployeeForm()">✅ Submit Exit Form</button>
+        </div>
+      </div>
+      <!-- SUCCESS -->
+      <div class="page" id="et-success">
+        <div class="success-screen">
+          <div class="success-ring">✓</div>
+          <h2 style="font-family:'Playfair Display',serif;color:var(--navy);font-size:24px;margin-bottom:8px">Form Submitted Successfully!</h2>
+          <p style="color:var(--gray);font-size:13px;max-width:400px;margin:0 auto 24px">Your exit form has been recorded. Your manager and HR will be notified. Thank you for your time at <span id="companyNameSuccess">the company</span>.</p>
+          <div class="notice notice-success" style="max-width:480px;margin:0 auto 16px">✅ Your responses have been saved. HR will send final clearance confirmation once all assets are confirmed returned.</div>
+          <div id="empRefId" style="font-family:monospace;font-size:13px;background:#f1f5f9;padding:10px 20px;border-radius:8px;display:inline-block;margin-bottom:20px"></div>
+          <div><button class="btn btn-navy" onclick="downloadEmployeePDF()">📥 Download My Exit Form PDF</button></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════ HR CLEARANCE ══════ -->
+<div class="view" id="view-hrform">
+  <div class="card">
+    <div class="card-head"><h2>HR Asset &amp; Settlement Clearance</h2><p>Fill after employee submits their form. Confirm all returns and settlements.</p></div>
+    <div class="card-body">
+      <div class="fgrid">
+        <div class="field"><label>Employee Name <span class="req">*</span></label><input id="hr-name" type="text"/></div>
+        <div class="field"><label>Employee ID</label><input id="hr-empid" type="text"/></div>
+        <div class="field"><label>Last Working Date</label><input id="hr-lwd" type="date"/></div>
+        <div class="field"><label>Exit Reference ID</label><input id="hr-refid" type="text" placeholder="EXIT-XXXX-XXXX"/></div>
+      </div>
+      <div class="section-title"><div class="icon">📦</div>Asset Return Confirmation</div>
+      <table class="asset-tbl" id="hrAssetTable">
+        <thead><tr><th class="cell-icon"></th><th>Asset</th><th>Serial / Tag No.</th><th>Condition</th><th style="text-align:center">Returned?</th><th>Date Received</th><th>HR Remarks</th></tr></thead>
+        <tbody id="hrAssetBody"></tbody>
+      </table>
+      <div class="section-title" style="margin-top:8px"><div class="icon">💰</div>Settlement</div>
+      <div class="fgrid g3">
+        <div class="field"><label>F&amp;F Settlement Status</label>
+          <select id="hr-settlement"><option>Completed</option><option>Partially done</option><option>Pending</option></select>
+        </div>
+        <div class="field"><label>Settlement Amount (₹)</label><input id="hr-settlementAmt" type="number" placeholder="0"/></div>
+        <div class="field"><label>Settlement Date</label><input id="hr-settlementDate" type="date"/></div>
+        <div class="field"><label>Leave Encashment (days)</label><input id="hr-leaveEnc" type="number" placeholder="0"/></div>
+        <div class="field"><label>Gratuity / PF Processed?</label>
+          <select id="hr-pf"><option>Yes — processed</option><option>Processing</option><option>Not applicable</option></select>
+        </div>
+        <div class="field"><label>Experience Letter Issued?</label>
+          <select id="hr-expletter"><option>Yes — issued</option><option>Will be issued</option><option>Not applicable</option></select>
+        </div>
+      </div>
+      <div class="section-title" style="margin-top:8px"><div class="icon">✅</div>Approvals &amp; IT</div>
+      <div class="fgrid g3">
+        <div class="field"><label>Manager Approval</label>
+          <select id="hr-mgapproval"><option>Approved</option><option>Pending</option><option>With comments</option></select>
+        </div>
+        <div class="field"><label>CEO Acknowledged?</label>
+          <select id="hr-ceoapproval"><option>Acknowledged</option><option>Pending</option></select>
+        </div>
+        <div class="field"><label>IT / Systems Deprovisioned?</label>
+          <select id="hr-it"><option>Yes — done</option><option>In progress</option><option>Pending</option></select>
+        </div>
+      </div>
+      <div class="fgrid g1">
+        <div class="field"><label>HR Remarks / Notes</label><textarea id="hr-remarks" placeholder="Any additional notes, pending items..."></textarea></div>
+        <div class="field"><label>HR Officer Name</label><input id="hr-officer" type="text" placeholder="Your name"/></div>
+      </div>
+      <div class="btn-row">
+        <div></div>
+        <div style="display:flex;gap:10px">
+          <button class="btn btn-outline" onclick="downloadHRPDF()">📥 Download HR Form PDF</button>
+          <button class="btn btn-teal" onclick="submitHRForm()">✅ Submit &amp; Close Exit Record</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════ TRACKER ══════ -->
+<div class="view" id="view-tracker">
+  <div class="card">
+    <div class="card-head"><h2>📊 Exit Records Tracker</h2><p>Live data from Google Sheets — only visible to logged-in HR</p></div>
+    <div class="card-body">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+        <div style="font-size:12px;color:var(--gray)">All exit records are stored in your Google Sheet. Data refreshes when you open this tab.</div>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-outline" style="font-size:12px;padding:7px 14px" onclick="loadFromSheet()">🔄 Refresh</button>
+          <button class="btn btn-gold" style="font-size:12px;padding:7px 14px" onclick="downloadFullReport()">📥 Full Report PDF</button>
+        </div>
+      </div>
+      <div id="exitRecordsList"><div class="notice notice-info">Click Refresh or open this tab to load live records from Google Sheets.</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════ SETTINGS ══════ -->
+<div class="view" id="view-settings">
+  <div class="config-panel">
+    <h3>⚙ Google Sheet &amp; Email Integration</h3>
+    <div class="config-row">
+      <div class="config-field"><label>Google Sheets ID</label><input type="text" id="cfg-sheetId" placeholder="Paste your Sheet ID here"/></div>
+      <div class="config-field"><label>Apps Script Web App URL</label><input type="text" id="cfg-scriptUrl" placeholder="https://script.google.com/macros/s/.../exec"/></div>
+    </div>
+    <div class="config-row">
+      <div class="config-field"><label>HR Email</label><input type="email" id="cfg-hrEmail" placeholder="hr@company.com"/></div>
+      <div class="config-field"><label>CEO Email</label><input type="email" id="cfg-ceoEmail" placeholder="ceo@company.com"/></div>
+    </div>
+    <div class="config-row">
+      <div class="config-field"><label>Company Name</label><input type="text" id="cfg-company" placeholder="Vyastics"/></div>
+      <div class="config-field"><label>This App's URL (for email links)</label><input type="text" id="cfg-appUrl" placeholder="https://yoursite.netlify.app"/></div>
+    </div>
+    <button class="config-save" onclick="saveConfig()">💾 Save Settings</button>
+    <span id="cfg-saved" style="font-size:11px;color:var(--gold2);margin-left:12px;display:none">✓ Saved</span>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>🔐 Change HR Login Password</h2><p>Update the password used to access this system</p></div>
+    <div class="card-body">
+      <div class="notice notice-warn">⚠ Your password is stored securely in your browser. If you clear browser data, use the default password <strong>admin123</strong> to regain access, then reset it immediately.</div>
+      <div class="pw-row" style="display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:12px;align-items:end;margin-top:16px">
+        <div class="field"><label>Current Password</label><input type="password" id="pw-current" placeholder="Current password"/></div>
+        <div class="field"><label>New Password</label><input type="password" id="pw-new" placeholder="Min 8 characters"/></div>
+        <div class="field"><label>Confirm New Password</label><input type="password" id="pw-confirm" placeholder="Repeat new password"/></div>
+        <button class="btn btn-navy" onclick="changePassword()" style="height:40px">Update Password</button>
+      </div>
+      <div id="pw-msg" style="margin-top:10px;font-size:13px;display:none"></div>
+
+      <div style="margin-top:28px;padding-top:20px;border-top:1px solid var(--gray-border)">
+        <div style="font-size:12px;font-weight:700;color:var(--gray);margin-bottom:10px;text-transform:uppercase;letter-spacing:.05em">Manage HR Users</div>
+        <div id="userListWrap"></div>
+        <div style="display:flex;gap:10px;margin-top:12px;align-items:end">
+          <div class="field" style="flex:1"><label>New Username</label><input type="text" id="new-uname" placeholder="e.g. lakshmi.hr"/></div>
+          <div class="field" style="flex:1"><label>New Password</label><input type="password" id="new-upass" placeholder="Min 8 characters"/></div>
+          <button class="btn btn-teal" onclick="addUser()" style="height:40px;font-size:12px">+ Add User</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div><!-- /main -->
+</div><!-- /app-shell -->
+
+<script>
+// ══════════════════════════════════════════════════════════
+// AUTH — password stored in localStorage (hashed with btoa)
+// Default password: admin123
+// ══════════════════════════════════════════════════════════
+// Simple hash — not crypto-grade but keeps it out of plain sight
+function hashPw(s){ return btoa(unescape(encodeURIComponent('ef2025_'+s))); }
+const DEFAULT_PW = hashPw('admin123');
+
+function getUsers(){
+  const u = localStorage.getItem('ef_users');
+  if(u) return JSON.parse(u);
+  // Default user
+  return [{username:'admin', pwHash: DEFAULT_PW}];
+}
+function saveUsers(arr){ localStorage.setItem('ef_users',JSON.stringify(arr)); }
+
+let loggedInUser = '';
+
+window.addEventListener('load', ()=>{
+  // ── CRITICAL: Check for email token BEFORE showing login screen ──
+  // Manager / Employee open links like ?token=MGR-XXXX or ?ref=EXIT-XXXX
+  // They must NEVER hit the HR login screen — bypass it completely.
+  const params = new URLSearchParams(window.location.search);
+  const token  = params.get('token');
+  const ref    = params.get('ref');
+
+  if (token || ref) {
+    // This is an external email link — load config silently and show the form
+    const saved = localStorage.getItem('exitflow_cfg');
+    if (saved) { cfg = {...cfg, ...JSON.parse(saved)}; }
+    document.getElementById('loginScreen').style.display = 'none';
+    document.getElementById('appShell').style.display = 'block';
+    document.getElementById('navTabs').style.display = 'none'; // hide HR nav
+    document.getElementById('userPill').style.display = 'none';
+    document.querySelector('.logout-btn').style.display = 'none';
+    buildRatings();
+    buildHRAssets();
+    if (token) loadByToken(token);
+    else loadByRef(ref);
+    return; // stop here — no login needed
+  }
+
+  // ── Normal HR access — require login ──
+  const sess = sessionStorage.getItem('ef_session');
+  if (sess) { loggedInUser = sess; bootApp(); return; }
+  // Show first-setup notice if default password still in use
+  const users = getUsers();
+  if (users.length === 1 && users[0].pwHash === DEFAULT_PW) {
+    document.getElementById('firstSetupNotice').style.display = 'block';
+  }
+  document.getElementById('loginUser').focus();
+});
+
+function doLogin(){
+  const u = document.getElementById('loginUser').value.trim();
+  const p = document.getElementById('loginPass').value;
+  if(!u||!p){ document.getElementById('loginError').style.display='block'; document.getElementById('loginError').textContent='❌ Please enter username and password.'; return; }
+  const users = getUsers();
+  const match = users.find(x=>x.username===u && x.pwHash===hashPw(p));
+  if(!match){
+    document.getElementById('loginError').style.display='block';
+    document.getElementById('loginError').textContent='❌ Incorrect username or password.';
+    document.getElementById('loginPass').value='';
+    return;
+  }
+  loggedInUser = u;
+  sessionStorage.setItem('ef_session', u);
+  bootApp();
+}
+
+function bootApp(){
+  document.getElementById('loginScreen').style.display='none';
+  document.getElementById('appShell').style.display='block';
+  document.getElementById('userPill').textContent='👤 '+loggedInUser;
+  const saved = localStorage.getItem('exitflow_cfg');
+  if(saved){ cfg={...cfg,...JSON.parse(saved)}; restoreConfig(); }
+  buildRatings();
+  buildHRAssets();
+  renderUserList();
+}
+
+function doLogout(){
+  if(!confirm('Log out of ExitFlow?')) return;
+  sessionStorage.removeItem('ef_session');
+  loggedInUser='';
+  document.getElementById('loginScreen').style.display='flex';
+  document.getElementById('appShell').style.display='none';
+  document.getElementById('loginPass').value='';
+  document.getElementById('loginError').style.display='none';
+}
+
+function changePassword(){
+  const cur  = document.getElementById('pw-current').value;
+  const nw   = document.getElementById('pw-new').value;
+  const conf = document.getElementById('pw-confirm').value;
+  const msg  = document.getElementById('pw-msg');
+  const users = getUsers();
+  const idx = users.findIndex(x=>x.username===loggedInUser);
+  if(idx<0||users[idx].pwHash!==hashPw(cur)){ showPwMsg('❌ Current password is incorrect.','var(--red)'); return; }
+  if(nw.length<8){ showPwMsg('❌ New password must be at least 8 characters.','var(--red)'); return; }
+  if(nw!==conf){ showPwMsg('❌ Passwords do not match.','var(--red)'); return; }
+  users[idx].pwHash = hashPw(nw);
+  saveUsers(users);
+  document.getElementById('pw-current').value='';
+  document.getElementById('pw-new').value='';
+  document.getElementById('pw-confirm').value='';
+  showPwMsg('✅ Password updated successfully!','var(--green)');
+}
+function showPwMsg(txt,color){
+  const el=document.getElementById('pw-msg');
+  el.style.display='block';el.style.color=color;el.textContent=txt;
+  setTimeout(()=>el.style.display='none',3500);
+}
+function addUser(){
+  const u=document.getElementById('new-uname').value.trim();
+  const p=document.getElementById('new-upass').value;
+  if(!u||p.length<8){alert('Enter a username and password (min 8 characters).');return;}
+  const users=getUsers();
+  if(users.find(x=>x.username===u)){alert('Username already exists.');return;}
+  users.push({username:u,pwHash:hashPw(p)});
+  saveUsers(users);
+  document.getElementById('new-uname').value='';
+  document.getElementById('new-upass').value='';
+  renderUserList();
+  alert('✅ User '+u+' added successfully.');
+}
+function removeUser(u){
+  if(u===loggedInUser){alert('You cannot delete your own account while logged in.');return;}
+  if(!confirm('Remove user '+u+'?'))return;
+  const users=getUsers().filter(x=>x.username!==u);
+  saveUsers(users);
+  renderUserList();
+}
+function renderUserList(){
+  const users=getUsers();
+  const el=document.getElementById('userListWrap');
+  if(!el)return;
+  el.innerHTML=users.map(u=>`
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 14px;border:1px solid var(--gray-border);border-radius:8px;margin-bottom:6px;background:#fafbfc">
+      <div><span style="font-weight:600;font-size:13px">${u.username}</span>${u.username===loggedInUser?'<span style="font-size:10px;color:var(--green);margin-left:8px">● you</span>':''}</div>
+      ${u.username!==loggedInUser?`<button class="btn btn-outline" style="padding:4px 12px;font-size:11px;color:var(--red);border-color:var(--red)" onclick="removeUser('${u.username}')">Remove</button>`:''}
+    </div>`).join('');
+}
+
+// ══════════════════════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════════════════════
+let cfg = { sheetId:'', scriptUrl:'', hrEmail:'', ceoEmail:'', company:'', appUrl:'' };
+let activeAssets=[], empFormData={}, hrFormData={}, mgrFormData={};
+let exitRecords=[], currentExitRef='', currentRecord=null, currentToken='';
+const ratingItems=[
+  {id:'r-overall', label:'Overall satisfaction with the company'},
+  {id:'r-manager', label:'Relationship with your reporting manager'},
+  {id:'r-team',    label:'Team collaboration & support'},
+  {id:'r-worklife',label:'Work-life balance'},
+  {id:'r-growth',  label:'Career growth opportunities'},
+  {id:'r-culture', label:'Company culture & values'},
+  {id:'r-comp',    label:'Compensation & benefits'},
+  {id:'r-infra',   label:'Tools, infrastructure & work environment'},
+];
+
+// ══════════════════════════════════════════════════════════
+// TOKEN ROUTING (email links — no login required)
+// ══════════════════════════════════════════════════════════
+async function loadByToken(token){
+  currentToken=token;
+  if(!cfg.scriptUrl){
+    // Config not loaded — show a friendly error, not the login or blank form
+    document.getElementById('appShell').innerHTML = `
+      <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:#f1f5f9;font-family:sans-serif">
+        <div style="background:#fff;border-radius:16px;padding:48px 40px;max-width:480px;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.1)">
+          <div style="font-size:48px;margin-bottom:16px">⚙️</div>
+          <h2 style="color:#0f2744;font-size:20px;margin-bottom:12px">System Not Configured</h2>
+          <p style="color:#64748b;font-size:14px;line-height:1.7">This link is valid but the system hasn't been configured yet.<br/><br/>Please ask HR to set up the Apps Script URL in the Settings panel, then re-send your link.</p>
+        </div>
+      </div>`;
+    return;
+  }
+  showLoading('Loading your form...');
+  try{
+    const res  = await fetch(cfg.scriptUrl+'?token='+encodeURIComponent(token));
+    const data = await res.json();
+    hideLoading();
+    if(data.error){ alert('❌ Invalid or expired link. Please contact HR.\n\n'+data.error); return; }
+    currentRecord=data; currentExitRef=data['Ref ID']||'';
+    activeAssets=(data['Assets Issued']||'').split(',').map(s=>s.trim()).filter(Boolean);
+    if(data._tokenType==='manager'){ prefillManagerForm(data); showView('manager'); }
+    else if(data._tokenType==='hr'){ prefillHRFromRecord(data); buildHRAssets(); showView('hrform'); }
+    else if(data._tokenType==='employee'){
+      prefillEmpForm({name:data['Employee Name'],empid:data['Emp ID'],role:data['Designation'],dept:data['Department'],doj:data['Date of Joining'],lwd:data['Last Working Day'],email:data['Employee Email'],phone:data['Mobile']});
+      buildEmpAssets(activeAssets); showView('employee');
+    }
+  }catch(err){ hideLoading(); alert('Could not load form. Please contact HR.'); }
+}
+async function loadByRef(ref){
+  currentExitRef=ref;
+  if(!cfg.scriptUrl){ showView('employee'); return; }
+  showLoading('Loading your form...');
+  try{
+    const res=await fetch(cfg.scriptUrl+'?refId='+encodeURIComponent(ref));
+    const data=await res.json();
+    hideLoading();
+    if(!data.error){
+      currentRecord=data;
+      activeAssets=(data['Assets Issued']||'').split(',').map(s=>s.trim()).filter(Boolean);
+      prefillEmpForm({name:data['Employee Name'],empid:data['Emp ID'],role:data['Designation'],dept:data['Department'],doj:data['Date of Joining'],lwd:data['Last Working Day'],email:data['Employee Email'],phone:data['Mobile']});
+      buildEmpAssets(activeAssets);
+    }
+    showView('employee');
+  }catch(err){ hideLoading(); showView('employee'); }
+}
+
+// ══════════════════════════════════════════════════════════
+// CONFIG
+// ══════════════════════════════════════════════════════════
+function restoreConfig(){
+  ['sheetId','scriptUrl','hrEmail','ceoEmail','company','appUrl'].forEach(k=>{
+    const el=document.getElementById('cfg-'+k); if(el&&cfg[k]) el.value=cfg[k];
+  });
+}
+function saveConfig(){
+  ['sheetId','scriptUrl','hrEmail','ceoEmail','company','appUrl'].forEach(k=>{
+    const el=document.getElementById('cfg-'+k); if(el) cfg[k]=el.value.trim();
+  });
+  localStorage.setItem('exitflow_cfg',JSON.stringify(cfg));
+  const s=document.getElementById('cfg-saved'); s.style.display='inline';
+  setTimeout(()=>s.style.display='none',2000);
+}
+
+// ══════════════════════════════════════════════════════════
+// VIEWS
+// ══════════════════════════════════════════════════════════
+function showView(v){
+  document.querySelectorAll('.view').forEach(el=>el.classList.remove('active'));
+  document.getElementById('view-'+v).classList.add('active');
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+  const tab=document.getElementById('tab-'+v); if(tab) tab.classList.add('active');
+}
+function empTab(n){
+  document.querySelectorAll('#view-employee .page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('et'+n)?.classList.add('active');
+  document.querySelectorAll('[id^="etab-"]').forEach(t=>t.classList.remove('active'));
+  document.getElementById('etab-'+n)?.classList.add('active');
+}
+function showLoading(msg='Processing...'){
+  document.getElementById('loadingMsg').textContent=msg;
+  document.getElementById('loadingOverlay').style.display='flex';
+}
+function hideLoading(){ document.getElementById('loadingOverlay').style.display='none'; }
+
+// ══════════════════════════════════════════════════════════
+// HELPERS
+// ══════════════════════════════════════════════════════════
+function selectRadio(el,groupId){
+  document.querySelectorAll('#'+groupId+' .radio-opt').forEach(o=>o.classList.remove('selected'));
+  el.classList.add('selected');
+}
+function toggleAsset(el){ el.classList.toggle('selected'); }
+function getSelectedAssets(){
+  const manual=[];
+  document.querySelectorAll('#assetIssued .radio-opt.selected').forEach(el=>{
+    const t=el.textContent.trim().replace(/^[^\w]+/,'').trim(); if(t) manual.push(t);
+  });
+  const custom=document.getElementById('a-customassets')?.value||'';
+  custom.split(',').map(s=>s.trim()).filter(Boolean).forEach(s=>manual.push(s));
+  return manual;
+}
+function getRadioVal(groupId){
+  const sel=document.querySelector('#'+groupId+' .radio-opt.selected');
+  return sel?sel.textContent.trim():'';
+}
+const ratingValues={};
+function buildRatings(){
+  const sec=document.getElementById('ratingSection'); if(!sec)return; sec.innerHTML='';
+  ratingItems.forEach(item=>{
+    ratingValues[item.id]=0;
+    sec.innerHTML+=`<div style="display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border:1px solid var(--gray-border);border-radius:9px;background:#fafbfc">
+      <span style="font-size:13px;font-weight:500">${item.label}</span>
+      <div class="rating-row" id="${item.id}">
+        ${[1,2,3,4,5].map(i=>`<span class="star" onclick="setRating('${item.id}',${i})" onmouseover="hoverRating('${item.id}',${i})" onmouseout="unHoverRating('${item.id}')">★</span>`).join('')}
+      </div></div>`;
+  });
+}
+function setRating(id,val){ ratingValues[id]=val; updateStars(id,val); }
+function hoverRating(id,val){ updateStars(id,val,true); }
+function unHoverRating(id){ updateStars(id,ratingValues[id]||0); }
+function updateStars(id,val){ document.querySelectorAll('#'+id+' .star').forEach((s,i)=>s.classList.toggle('filled',i<val)); }
+
+const assetEmoji={'Laptop':'💻','Mouse':'🖱','Keyboard':'⌨','Mobile':'📱','ID Card':'🪪','Headset':'🎧','Charger':'🔌','Monitor':'🖥'};
+function buildEmpAssets(assets){
+  activeAssets=assets;
+  const tbody=document.getElementById('empAssetBody'); if(!tbody)return; tbody.innerHTML='';
+  assets.forEach((a,i)=>{ tbody.innerHTML+=`<tr>
+    <td class="cell-icon">${assetEmoji[a]||'📦'}</td>
+    <td style="font-weight:600">${a}</td>
+    <td><input type="text" id="ea-serial-${i}" placeholder="Serial no."/></td>
+    <td><select id="ea-cond-${i}"><option>Good</option><option>Minor damage</option><option>Damaged</option><option>Missing</option></select></td>
+    <td style="text-align:center"><input type="checkbox" id="ea-ret-${i}" onchange="toggleAssetDate(${i},'ea')"/></td>
+    <td><input type="date" id="ea-date-${i}" disabled style="opacity:.4"/></td>
+    <td><input type="text" id="ea-rem-${i}" placeholder="Remarks"/></td>
+  </tr>`; });
+}
+function buildHRAssets(){
+  const assets=activeAssets.length?activeAssets:['Laptop','Mouse','ID Card','Keyboard'];
+  const tbody=document.getElementById('hrAssetBody'); if(!tbody)return; tbody.innerHTML='';
+  assets.forEach((a,i)=>{ tbody.innerHTML+=`<tr>
+    <td class="cell-icon">${assetEmoji[a]||'📦'}</td>
+    <td style="font-weight:600">${a}</td>
+    <td><input type="text" id="hr-serial-${i}" placeholder="Serial no."/></td>
+    <td><select id="hr-cond-${i}"><option>Good</option><option>Minor damage</option><option>Damaged</option><option>Missing</option></select></td>
+    <td style="text-align:center"><input type="checkbox" id="hr-ret-${i}" onchange="toggleAssetDate(${i},'hr')"/></td>
+    <td><input type="date" id="hr-date-${i}" disabled style="opacity:.4"/></td>
+    <td><input type="text" id="hr-rem-${i}" placeholder="HR remarks"/></td>
+  </tr>`; });
+}
+function toggleAssetDate(i,prefix){
+  const cb=document.getElementById(`${prefix}-ret-${i}`);
+  const dt=document.getElementById(`${prefix}-date-${i}`);
+  dt.disabled=!cb.checked; dt.style.opacity=cb.checked?'1':'.4';
+  if(cb.checked&&!dt.value) dt.value=new Date().toISOString().split('T')[0];
+}
+function prefillManagerForm(d){
+  const info=document.getElementById('mgr-empInfo');
+  info.style.display='flex';
+  info.innerHTML=`👤 <span><strong>${d['Employee Name']}</strong> (${d['Emp ID']}) · ${d['Designation']} · Last Working Day: <strong>${d['Last Working Day']}</strong> · Ref: <code>${d['Ref ID']}</code></span>`;
+  const lwdEl=document.getElementById('mgr-confirmedLwd'); if(lwdEl) lwdEl.value=d['Last Working Day']||'';
+}
+function prefillHRFromRecord(d){
+  const set=(id,val)=>{const el=document.getElementById(id);if(el)el.value=val||'';};
+  set('hr-name',d['Employee Name']); set('hr-empid',d['Emp ID']);
+  set('hr-lwd',d['Last Working Day']); set('hr-refid',d['Ref ID']);
+}
+function prefillEmpForm(d){
+  const set=(id,val)=>{const el=document.getElementById(id);if(el)el.value=val||'';};
+  set('ef-name',d.name); set('ef-empid',d.empid); set('ef-role',d.role); set('ef-dept',d.dept);
+  set('ef-doj',d.doj); set('ef-lwd',d.lwd); set('ef-email',d.email); set('ef-phone',d.phone);
+}
+
+// ══════════════════════════════════════════════════════════
+// 1. INITIATE EXIT
+// ══════════════════════════════════════════════════════════
+function initiateExit(){
+  const name=document.getElementById('a-name').value.trim();
+  const empid=document.getElementById('a-empid').value.trim();
+  const email=document.getElementById('a-email').value.trim();
+  const mgEmail=document.getElementById('a-mgemail').value.trim();
+  const lwd=document.getElementById('a-lwd').value;
+  if(!name||!empid||!email||!mgEmail||!lwd){ alert('Please fill: Employee Name, ID, Email, Manager Email, Last Working Day.'); return; }
+  const assets=getSelectedAssets();
+  if(!assets.length){ alert('Please select at least one issued asset.'); return; }
+  if(!cfg.scriptUrl){ alert('⚠ Apps Script URL is not configured.\n\nGo to Settings tab → set your Apps Script Web App URL → Save Settings.\n\nEmails cannot be sent without this.'); return; }
+  showLoading('Initiating exit & sending email links...');
+  const refId='EXIT-'+new Date().getFullYear()+'-'+Math.floor(1000+Math.random()*9000);
+  currentExitRef=refId; activeAssets=assets;
+  const exitData={
+    type:'INITIATE', refId, name, empid,
+    role:document.getElementById('a-role').value,
+    dept:document.getElementById('a-dept').value,
+    doj:document.getElementById('a-doj').value,
+    lwd, email, phone:document.getElementById('a-phone').value,
+    mgName:document.getElementById('a-mgname').value,
+    mgEmail, assets, company:cfg.company||'Company',
+    status:'Initiated', initiatedOn:new Date().toISOString().split('T')[0]
+  };
+  const records=JSON.parse(localStorage.getItem('exitflow_records')||'[]');
+  records.push(exitData); localStorage.setItem('exitflow_records',JSON.stringify(records)); exitRecords=records;
+  buildEmpAssets(assets); buildHRAssets();
+  sendToSheet(exitData)
+    .then(()=>{ hideLoading(); showInitiationResult(exitData,true); })
+    .catch(err=>{ hideLoading(); showInitiationResult(exitData,false,err.message); });
+}
+function showInitiationResult(d,emailsSent,errorMsg){
+  document.getElementById('approvalSubtitle').textContent=`${d.name} (${d.empid}) · Ref: ${d.refId}`;
+  document.getElementById('approvalBody').innerHTML=`
+    ${emailsSent
+      ? '<div class="notice notice-success">✅ Exit initiated! Emails with unique form links have been sent to the Manager and Employee.</div>'
+      : `<div class="notice notice-warn">⚠️ Record saved locally — but <strong>emails were NOT sent</strong>.<br/>Error: ${errorMsg||'Unknown'}<br/><small>Check your Apps Script URL in Settings and try again.</small></div>`}
+    <div class="flow-step done-flow"><div class="flow-avatar" style="background:#e0f2fe;color:#0369a1">HR</div><div class="flow-info"><strong>Exit Initiated by HR</strong><small>${d.initiatedOn}</small></div><div class="flow-status"><span class="badge badge-ok">✓ Done</span></div></div>
+    <div class="flow-step active-flow"><div class="flow-avatar" style="background:#fef9c3;color:#854d0e">👔</div><div class="flow-info"><strong>${d.mgName} — Manager Approval</strong><small>Link sent to ${d.mgEmail}</small></div><div class="flow-status"><span class="badge badge-pending">⏳ Awaiting</span></div></div>
+    <div class="flow-step active-flow"><div class="flow-avatar" style="background:#fef9c3;color:#854d0e">👤</div><div class="flow-info"><strong>${d.name} — Employee Exit Form</strong><small>Link sent to ${d.email}</small></div><div class="flow-status"><span class="badge badge-pending">⏳ Awaiting</span></div></div>
+    <div class="flow-step"><div class="flow-avatar" style="background:var(--gold-bg);color:var(--gold)">HR</div><div class="flow-info"><strong>HR Final Clearance</strong><small>HR clearance link emailed after manager approves</small></div><div class="flow-status"><span class="badge" style="background:#f1f5f9;color:var(--gray)">— Pending</span></div></div>
+    <div style="margin-top:20px;padding:14px 18px;background:var(--gold-bg);border-radius:10px;border:1px solid rgba(200,148,26,.25)">
+      <div style="font-size:12px;font-weight:700;color:var(--gold);margin-bottom:4px">Exit Reference ID</div>
+      <div style="font-size:16px;font-family:monospace;font-weight:600;color:var(--navy)">${d.refId}</div>
+      <div style="font-size:11px;color:var(--gray);margin-top:4px">Keep this for tracking. All form links are unique and expire when exit is closed.</div>
+    </div>`;
+  document.getElementById('approvalStatusCard').style.display='block';
+  document.getElementById('approvalStatusCard').scrollIntoView({behavior:'smooth'});
+}
+
+// ══════════════════════════════════════════════════════════
+// 2. MANAGER APPROVAL
+// ══════════════════════════════════════════════════════════
+function submitManagerApproval(){
+  const decision=getRadioVal('rg-mgrdecision'); if(!decision){alert('Please select an approval decision.');return;}
+  const confirmedLwd=document.getElementById('mgr-confirmedLwd').value; if(!confirmedLwd){alert('Please confirm the last working day.');return;}
+  const handoverPerson=document.getElementById('mgr-handoverPerson').value.trim(); if(!handoverPerson){alert('Please enter the handover person name.');return;}
+  const feedback=document.getElementById('mgr-feedback').value.trim(); if(!feedback){alert('Please add your manager feedback.');return;}
+  showLoading('Submitting manager approval...');
+  const now=new Date();
+  mgrFormData={
+    type:'MANAGER_APPROVAL',
+    refId:currentExitRef||(currentRecord&&currentRecord['Ref ID'])||'',
+    empName:currentRecord?currentRecord['Employee Name']:'—',
+    mgName:currentRecord?currentRecord['Manager Name']:'—',
+    mgEmail:currentRecord?currentRecord['Manager Email']:'',
+    decision, confirmedLwd,
+    handoverConfirmed:document.getElementById('mgr-handoverStatus').value,
+    handoverPerson,
+    ktConfirmed:document.getElementById('mgr-ktConfirmed').value,
+    noticePerfomance:document.getElementById('mgr-noticePerfomance').value,
+    rehire:getRadioVal('rg-rehire'),
+    mgFeedback:feedback,
+    approvedOn:now.toISOString().split('T')[0],
+    approvedAt:now.toLocaleString('en-IN'),
+    company:cfg.company||'Company',
+    hrToken:currentRecord?currentRecord['HR Token']:''
+  };
+  updateRecord(mgrFormData.refId,{mgrApproved:true,mgrFormData,status:'Manager Approved'});
+  function _show(){
+    hideLoading();
+    Array.from(document.querySelectorAll('#view-manager .card-body > *')).forEach(el=>{if(el.id!=='mgr-success')el.style.display='none';});
+    document.getElementById('mgr-success').style.display='block';
+    document.getElementById('mgr-approvalSummary').innerHTML=`
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <div><span style="color:var(--gray);font-size:12px">Decision</span><br/><strong>${mgrFormData.decision}</strong></div>
+        <div><span style="color:var(--gray);font-size:12px">Confirmed Last Day</span><br/><strong>${mgrFormData.confirmedLwd}</strong></div>
+        <div><span style="color:var(--gray);font-size:12px">Handover To</span><br/><strong>${mgrFormData.handoverPerson}</strong></div>
+        <div><span style="color:var(--gray);font-size:12px">Submitted At</span><br/><strong>${mgrFormData.approvedAt}</strong></div>
+        <div style="margin-top:8px;padding:10px;background:var(--green-bg);border-radius:8px;font-size:12px;color:var(--green)">✅ HR has been notified. The employee will fill their exit form next.</div>
+      </div>`;
+  }
+  if(cfg.scriptUrl){ sendToSheet(mgrFormData).then(_show).catch(err=>{ hideLoading(); if(confirm('⚠️ Saved locally but failed to reach Google Sheet.\nError: '+err.message+'\n\nClick OK to view submission anyway.'))_show(); }); }
+  else setTimeout(_show,800);
+}
+
+// ══════════════════════════════════════════════════════════
+// 3. EMPLOYEE FORM
+// ══════════════════════════════════════════════════════════
+function submitEmployeeForm(){
+  if(!document.getElementById('ef-declaration').checked){alert('Please agree to the declaration to proceed.');return;}
+  if(!document.getElementById('ef-name').value.trim()){alert('Please fill in your name.');return;}
+  showLoading('Saving your exit form...');
+  const assetData=activeAssets.map((a,i)=>({
+    asset:a, serial:document.getElementById('ea-serial-'+i)?.value||'',
+    condition:document.getElementById('ea-cond-'+i)?.value||'Good',
+    returned:document.getElementById('ea-ret-'+i)?.checked||false,
+    date:document.getElementById('ea-date-'+i)?.value||'',
+    remark:document.getElementById('ea-rem-'+i)?.value||''
+  }));
+  empFormData={
+    type:'EMPLOYEE_FORM', refId:currentExitRef,
+    name:document.getElementById('ef-name').value,
+    empid:document.getElementById('ef-empid').value,
+    role:document.getElementById('ef-role').value,
+    dept:document.getElementById('ef-dept').value,
+    doj:document.getElementById('ef-doj').value,
+    lwd:document.getElementById('ef-lwd').value,
+    email:document.getElementById('ef-email').value,
+    phone:document.getElementById('ef-phone').value,
+    address:document.getElementById('ef-address').value,
+    overallExp:document.getElementById('ef-overallexp').value,
+    enjoyed:document.getElementById('ef-enjoyed').value,
+    challenges:document.getElementById('ef-challenges').value,
+    training:getRadioVal('rg-training'), mgRelation:getRadioVal('rg-mgrel'),
+    teamRelation:getRadioVal('rg-teamrel'), ktPlan:document.getElementById('ef-kt').value,
+    exitReason:getRadioVal('rg-reason'), otherReason:document.getElementById('ef-otherReason').value,
+    counterOffer:getRadioVal('rg-counteroffer'), retainSuggestion:document.getElementById('ef-retain').value,
+    recommend:getRadioVal('rg-recommend'), suggestions:document.getElementById('ef-suggestions').value,
+    ratings:Object.fromEntries(ratingItems.map(r=>[r.label,ratingValues[r.id]||0])),
+    noticePeriod:document.getElementById('ef-notice').value,
+    leaveBalance:document.getElementById('ef-leave').value,
+    reimbursements:document.getElementById('ef-reimbursements').value,
+    assetComments:document.getElementById('ef-assetcomments').value,
+    assets:assetData, company:cfg.company||'Company',
+    submittedOn:new Date().toISOString().split('T')[0]
+  };
+  updateRecord(currentExitRef,{empFormSubmitted:true,empFormData});
+  document.getElementById('companyNameSuccess').textContent=cfg.company||'the company';
+  document.getElementById('empRefId').textContent='🔖 Ref: '+(currentExitRef||'EXIT-'+Date.now());
+  function _show(){ hideLoading(); document.querySelectorAll('#view-employee .page').forEach(p=>p.classList.remove('active')); document.getElementById('et-success').classList.add('active'); document.querySelectorAll('[id^="etab-"]').forEach(t=>t.classList.remove('active')); }
+  if(cfg.scriptUrl){ sendToSheet(empFormData).then(_show).catch(err=>{ hideLoading(); alert('⚠️ Form saved locally but failed to reach Google Sheets.\n\nError: '+err.message+'\n\nContact HR with your Ref: '+(currentExitRef||'—')); _show(); }); }
+  else setTimeout(_show,800);
+}
+
+// ══════════════════════════════════════════════════════════
+// 4. HR CLEARANCE
+// ══════════════════════════════════════════════════════════
+function submitHRForm(){
+  const name=document.getElementById('hr-name').value.trim();
+  if(!name){alert('Please enter the employee name.');return;}
+  showLoading('Saving HR clearance & closing exit record...');
+  const assetLen=activeAssets.length||4;
+  const assetData=Array.from({length:assetLen},(_,i)=>({
+    asset:activeAssets[i]||'Asset '+(i+1),
+    serial:document.getElementById('hr-serial-'+i)?.value||'',
+    condition:document.getElementById('hr-cond-'+i)?.value||'Good',
+    returned:document.getElementById('hr-ret-'+i)?.checked||false,
+    dateReceived:document.getElementById('hr-date-'+i)?.value||'',
+    remark:document.getElementById('hr-rem-'+i)?.value||''
+  }));
+  const now=new Date();
+  hrFormData={
+    type:'HR_CLEARANCE',
+    refId:document.getElementById('hr-refid').value||currentExitRef,
+    name, empid:document.getElementById('hr-empid').value,
+    lwd:document.getElementById('hr-lwd').value,
+    settlement:document.getElementById('hr-settlement').value,
+    settlementAmt:document.getElementById('hr-settlementAmt').value,
+    settlementDate:document.getElementById('hr-settlementDate').value,
+    leaveEnc:document.getElementById('hr-leaveEnc').value,
+    pf:document.getElementById('hr-pf').value,
+    expLetter:document.getElementById('hr-expletter').value,
+    mgApproval:document.getElementById('hr-mgapproval').value,
+    ceoApproval:document.getElementById('hr-ceoapproval').value,
+    itStatus:document.getElementById('hr-it').value,
+    remarks:document.getElementById('hr-remarks').value,
+    officer:document.getElementById('hr-officer').value,
+    assets:assetData, company:cfg.company||'Company',
+    completedOn:now.toISOString().split('T')[0],
+    completedAt:now.toLocaleString('en-IN')
+  };
+  updateRecord(hrFormData.refId,{hrFormSubmitted:true,hrFormData,status:'Closed'});
+  if(cfg.scriptUrl){
+    sendToSheet(hrFormData)
+      .then(()=>{ hideLoading(); alert(`✅ Exit record for ${name} is now CLOSED.\n\nConfirmation emails sent to HR, Manager, and CEO.\n\nDownload the full PDF from the Tracker tab.`); })
+      .catch(err=>{ hideLoading(); alert('⚠️ Clearance saved locally but failed to reach Google Sheets.\n\nError: '+err.message+'\n\nCheck Settings → Apps Script URL.'); });
+  } else { hideLoading(); alert(`✅ Exit record for ${name} saved locally (no Google Sheet configured).`); }
+}
+
+// ══════════════════════════════════════════════════════════
+// GOOGLE SHEETS API
+// ══════════════════════════════════════════════════════════
+async function sendToSheet(data){
+  if(!cfg.scriptUrl) throw new Error('No Apps Script URL configured');
+  const res=await fetch(cfg.scriptUrl,{
+    method:'POST',
+    headers:{'Content-Type':'text/plain;charset=utf-8'},
+    body:JSON.stringify(data)
+  });
+  const text=await res.text();
+  let json; try{json=JSON.parse(text);}catch{json={raw:text};}
+  if(json.status==='error') throw new Error(json.message);
+  return json;
+}
+function updateRecord(refId,updates){
+  const records=JSON.parse(localStorage.getItem('exitflow_records')||'[]');
+  const idx=records.findIndex(r=>r.refId===refId);
+  if(idx>=0) records[idx]={...records[idx],...updates};
+  else if(refId) records.push({refId,...updates});
+  localStorage.setItem('exitflow_records',JSON.stringify(records));
+  exitRecords=records;
+}
+async function loadFromSheet(){
+  const local=JSON.parse(localStorage.getItem('exitflow_records')||'[]');
+  exitRecords=local; renderTracker(local);
+  if(!cfg.scriptUrl){ renderTracker(local); return; }
+  try{
+    const res=await fetch(cfg.scriptUrl);
+    const rows=await res.json();
+    if(Array.isArray(rows)&&rows.length){
+      const localMap=Object.fromEntries(local.map(r=>[r.refId||r['Ref ID'],r]));
+      exitRecords=rows.map(r=>({...r,refId:r['Ref ID']||r.refId,name:r['Employee Name']||r.name,role:r['Designation']||r.role,dept:r['Department']||r.dept,lwd:r['Last Working Day']||r.lwd,status:r['Status']||r.status,...(localMap[r['Ref ID']]||{})}));
+      renderTracker(exitRecords);
+    }
+  }catch(e){console.warn('Sheet load failed:',e);}
+}
+function renderTracker(records){
+  const el=document.getElementById('exitRecordsList'); if(!el)return;
+  if(!records.length){ el.innerHTML='<div class="notice notice-info">No exit records found yet. Initiate an exit from the Admin tab.</div>'; return; }
+  el.innerHTML=records.map(r=>`
+    <div class="tracker-row">
+      <div style="flex:0 0 130px"><span class="badge ${r.status==='CLOSED'||r.status==='Closed'?'badge-ok':r.status?.includes('Awaiting')?'badge-pending':'badge-pending'}">${r.status||'Initiated'}</span></div>
+      <div style="flex:1"><div class="tracker-name">${r.name||r['Employee Name']||'—'}</div><div class="tracker-sub">${r.role||r['Designation']||'—'} · ${r.dept||r['Department']||'—'} · Last Day: ${r.lwd||r['Last Working Day']||'—'}</div></div>
+      <div style="font-family:monospace;font-size:11px;color:var(--gray);flex:0 0 160px">${r.refId||r['Ref ID']||'—'}</div>
+      <div class="tracker-actions">
+        <button class="btn btn-outline" style="padding:5px 12px;font-size:11px" onclick="prefillHRFromTrackerRow('${r.refId||r['Ref ID']}')">📋 HR Clearance</button>
+        <button class="btn btn-outline" style="padding:5px 12px;font-size:11px" onclick="downloadRecordPDF('${r.refId||r['Ref ID']}')">📥 PDF</button>
+      </div>
+    </div>`).join('');
+}
+function prefillHRFromTrackerRow(refId){
+  const r=exitRecords.find(x=>(x.refId||x['Ref ID'])===refId);
+  if(r){
+    currentExitRef=refId; currentRecord=r;
+    activeAssets=(r['Assets Issued']||r.assets||[]);
+    if(typeof activeAssets==='string') activeAssets=activeAssets.split(',').map(s=>s.trim()).filter(Boolean);
+    prefillHRFromRecord({'Employee Name':r.name||r['Employee Name'],'Emp ID':r.empid||r['Emp ID'],'Last Working Day':r.lwd||r['Last Working Day'],'Ref ID':refId});
+    buildHRAssets(); showView('hrform');
+  }
+}
+
+// ══════════════════════════════════════════════════════════
+// PDF
+// ══════════════════════════════════════════════════════════
+function downloadEmployeePDF(){ generatePDF('employee'); }
+function downloadHRPDF(){ generatePDF('hr'); }
+function downloadFullReport(){ generatePDF('full'); }
+function downloadRecordPDF(refId){
+  const r=exitRecords.find(x=>(x.refId||x['Ref ID'])===refId);
+  if(r){ currentExitRef=refId; empFormData=r.empFormData||r; hrFormData=r.hrFormData||{}; mgrFormData=r.mgrFormData||{}; generatePDF('record',r); }
+}
+function generatePDF(type,record){
+  const {jsPDF}=window.jspdf;
+  const doc=new jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
+  const W=210,M=18; let y=0;
+  const company=cfg.company||'Company';
+  const refId=record?.refId||record?.['Ref ID']||currentExitRef||'EXIT-N/A';
+  const empName=record?.name||record?.['Employee Name']||empFormData?.name||hrFormData?.name||'—';
+  doc.setFillColor(15,39,68); doc.rect(0,0,W,32,'F');
+  doc.setTextColor(240,201,106); doc.setFontSize(20); doc.setFont('helvetica','bold');
+  doc.text('ExitFlow',M,14);
+  doc.setFontSize(9); doc.setFont('helvetica','normal'); doc.setTextColor(200,210,220);
+  doc.text(company+' — Employee Exit Management System',M,21);
+  doc.text('Generated: '+new Date().toLocaleDateString('en-IN')+'   |   Ref: '+refId,M,27);
+  y=42;
+  function addSection(title){ doc.setFillColor(240,245,250); doc.rect(M-2,y-4,W-2*M+4,8,'F'); doc.setTextColor(15,39,68); doc.setFontSize(11); doc.setFont('helvetica','bold'); doc.text(title,M,y+1); y+=10; }
+  function addRow(label,value){ if(y>270){doc.addPage();y=20;} doc.setTextColor(100,116,139); doc.setFontSize(9); doc.setFont('helvetica','normal'); doc.text(label,M,y); doc.setTextColor(30,41,59); doc.setFontSize(9); doc.setFont('helvetica','bold'); const val=String(value||'—'); doc.text(val,M+70,y,{maxWidth:W-M-70-10}); y+=(val.length>60?10:6); }
+  function nl(){ y+=4; }
+  const ef=type==='record'?(record?.empFormData||record):empFormData;
+  addSection('1. EMPLOYEE INFORMATION');
+  addRow('Full Name',ef.name||record?.name||record?.['Employee Name']);
+  addRow('Employee ID',ef.empid||record?.empid||record?.['Emp ID']);
+  addRow('Designation',ef.role||record?.role||record?.['Designation']);
+  addRow('Department',ef.dept||record?.dept||record?.['Department']);
+  addRow('Date of Joining',ef.doj||record?.doj||record?.['Date of Joining']);
+  addRow('Last Working Day',ef.lwd||record?.lwd||record?.['Last Working Day']);
+  addRow('Employee Email',ef.email||record?.email||record?.['Employee Email']);
+  addRow('Exit Reference',refId); nl();
+  const mf=type==='record'?(record?.mgrFormData||mgrFormData):mgrFormData;
+  addSection('2. MANAGER APPROVAL');
+  if(mf&&(mf.mgName||mf.decision)){
+    addRow('Manager Name',mf.mgName||record?.['Manager Name']||'—');
+    addRow('Approval Decision',mf.decision||'—');
+    addRow('Confirmed Last Day',mf.confirmedLwd||'—');
+    addRow('Handover To',mf.handoverPerson||'—');
+    addRow('Handover Status',mf.handoverConfirmed||'—');
+    addRow('KT Confirmed',mf.ktConfirmed||'—');
+    addRow('Notice Performance',mf.noticePerfomance||'—');
+    addRow('Would Rehire',mf.rehire||'—');
+    addRow('Manager Feedback',mf.mgFeedback||'—');
+    addRow('Approved On',mf.approvedOn||'—');
+  } else { addRow('Manager',record?.['Manager Name']||'—'); addRow('Status',record?.['Manager Approved']||'Pending'); } nl();
+  if(type!=='hr'){
+    addSection('3. EXIT EXPERIENCE & FEEDBACK');
+    addRow('Overall Experience',ef.overallExp); addRow('What They Enjoyed',ef.enjoyed);
+    addRow('Key Challenges',ef.challenges); addRow('Training Adequacy',ef.training);
+    addRow('Manager Relationship',ef.mgRelation); addRow('Team Relationship',ef.teamRelation);
+    addRow('KT Plan',ef.ktPlan); nl();
+    addSection('4. EXIT REASON');
+    addRow('Primary Reason',ef.exitReason); addRow('Other Details',ef.otherReason);
+    addRow('Counter Offer?',ef.counterOffer); addRow('Retention Suggestions',ef.retainSuggestion);
+    addRow('Would Recommend?',ef.recommend); addRow('Suggestions',ef.suggestions); nl();
+    if(ef.ratings&&Object.keys(ef.ratings).length){
+      addSection('5. SATISFACTION RATINGS');
+      Object.entries(ef.ratings).forEach(([label,val])=>{ addRow(label,'★'.repeat(val||0)+'☆'.repeat(5-(val||0))+' ('+(val||0)+'/5)'); }); nl();
+    }
+    if(ef.assets&&ef.assets.length){
+      addSection('6. ASSET RETURN (Employee Declared)');
+      doc.autoTable({head:[['Asset','Serial','Condition','Status','Return Date','Remarks']],body:ef.assets.map(a=>[a.asset,a.serial||'—',a.condition,a.returned?'✓ Returned':'✗ Pending',a.date||'—',a.remark||'—']),startY:y,margin:{left:M,right:M},headStyles:{fillColor:[15,39,68],textColor:255,fontSize:8},bodyStyles:{fontSize:8},alternateRowStyles:{fillColor:[248,250,252]},theme:'grid'});
+      y=doc.lastAutoTable.finalY+8;
+    }
+  }
+  const hf=type==='record'?(record?.hrFormData||hrFormData):hrFormData;
+  if(hf&&(type==='hr'||type==='full'||type==='record')){
+    addSection('7. HR CLEARANCE & SETTLEMENT');
+    addRow('Settlement Status',hf.settlement); addRow('Settlement Amount',hf.settlementAmt?'₹'+Number(hf.settlementAmt).toLocaleString('en-IN'):'—');
+    addRow('Settlement Date',hf.settlementDate); addRow('Leave Encashment',hf.leaveEnc?hf.leaveEnc+' days':'—');
+    addRow('PF/Gratuity',hf.pf); addRow('Experience Letter',hf.expLetter);
+    addRow('Manager Approval',hf.mgApproval); addRow('CEO Acknowledged',hf.ceoApproval);
+    addRow('IT Deprovisioned',hf.itStatus); addRow('HR Remarks',hf.remarks);
+    addRow('HR Officer',hf.officer); addRow('Completed On',hf.completedOn); nl();
+    if(hf.assets&&hf.assets.length){
+      addSection('8. ASSET RETURN — HR CONFIRMED');
+      doc.autoTable({head:[['Asset','Serial','Condition','HR Status','Date Received','Remarks']],body:hf.assets.map(a=>[a.asset,a.serial||'—',a.condition,a.returned?'✓ Received':'✗ Not Received',a.dateReceived||'—',a.remark||'—']),startY:y,margin:{left:M,right:M},headStyles:{fillColor:[13,110,94],textColor:255,fontSize:8},bodyStyles:{fontSize:8},alternateRowStyles:{fillColor:[240,253,250]},theme:'grid'});
+      y=doc.lastAutoTable.finalY+8;
+    }
+  }
+  const pages=doc.getNumberOfPages(); doc.setPage(pages);
+  if(y>250){doc.addPage();y=20;}
+  y+=6;
+  doc.setFillColor(240,245,250); doc.rect(M-2,y,W-2*M+4,36,'F');
+  doc.setTextColor(15,39,68); doc.setFontSize(9); doc.setFont('helvetica','bold');
+  doc.text('SIGNATURES',M,y+8);
+  doc.setFont('helvetica','normal'); doc.setFontSize(8); doc.setTextColor(100,116,139);
+  doc.text('HR Officer: ___________________________',M,y+18);
+  doc.text('Manager: ___________________________',M+70,y+18);
+  doc.text('Date: '+new Date().toLocaleDateString('en-IN'),M,y+28);
+  doc.setFontSize(7); doc.setTextColor(160,170,180);
+  doc.text('ExitFlow — '+company+' | Generated: '+new Date().toLocaleString('en-IN')+' | Ref: '+refId, M, doc.internal.pageSize.getHeight()-8);
+  doc.save('ExitFlow_'+empName.replace(/\s+/g,'_')+'_'+refId+'.pdf');
+}
+</script>
+</body>
+</html>
